@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HemoInsight — Dashboard</title>
+<style>
+  :root{
+    --violet-600:#5b4fe0;
+    --violet-500:#6d63e8;
+    --violet-50:#f2f0ff;
+    --ink-900:#171325;
+    --ink-600:#5c5871;
+    --ink-400:#8b87a0;
+    --line:#e7e4f2;
+    --bg-soft:#f7f6fd;
+    --green:#1fa35a;
+    --green-bg:#e9f8ef;
+    --red:#e0453f;
+    --red-bg:#fdeceb;
+    --amber:#c9860f;
+    --amber-bg:#fdf3e2;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    color:var(--ink-900);background:var(--bg-soft);-webkit-font-smoothing:antialiased;
+  }
+  a{text-decoration:none;color:inherit;}
+  button{font-family:inherit;}
+  input,select{font-family:inherit;}
+
+  .dash-shell{display:flex;min-height:100vh;}
+
+  /* ---------------- SIDEBAR ---------------- */
+  .dsb{
+    width:236px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);
+    padding:18px 14px;display:flex;flex-direction:column;transition:width .18s ease,padding .18s ease;
+  }
+  .dsb.collapsed{width:76px;padding:18px 10px;}
+  .dsb-top{display:flex;align-items:center;gap:10px;padding:2px 4px 20px;}
+  .hamburger{
+    width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;color:var(--ink-600);
+  }
+  .hamburger:hover{background:var(--bg-soft);}
+  .dsb-brand{display:flex;align-items:center;gap:9px;overflow:hidden;}
+  .dsb-brand .brand-icon{
+    width:32px;height:32px;border-radius:9px;flex-shrink:0;
+    background:linear-gradient(135deg,var(--violet-600),#8b7cf0);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .dsb-brand .name{font-weight:800;font-size:14.5px;white-space:nowrap;}
+  .dsb-brand .name .accent{color:var(--violet-600);}
+  .dsb.collapsed .dsb-brand{display:none;}
+
+  .dsb-nav{display:flex;flex-direction:column;gap:5px;flex:1;}
+  .dsb-item{
+    display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;
+    color:var(--ink-600);font-size:14px;font-weight:600;cursor:pointer;border:none;background:none;
+    text-align:left;width:100%;white-space:nowrap;overflow:hidden;
+  }
+  .dsb-item svg{flex-shrink:0;}
+  .dsb-item:hover{background:var(--bg-soft);color:var(--ink-900);}
+  .dsb-item.active{background:var(--violet-600);color:#fff;box-shadow:0 8px 16px -8px rgba(91,79,224,.55);}
+  .dsb.collapsed .dsb-item{justify-content:center;padding:11px;}
+  .dsb.collapsed .dsb-item span{display:none;}
+
+  .dsb-foot{
+    margin-top:12px;background:var(--violet-50);border-radius:14px;padding:14px;
+    display:flex;align-items:center;gap:9px;overflow:hidden;
+  }
+  .dsb-foot svg{flex-shrink:0;color:var(--violet-600);}
+  .dsb-foot strong{display:block;font-size:11.5px;color:var(--ink-900);white-space:nowrap;}
+  .dsb-foot span{display:block;font-size:10px;color:var(--ink-400);margin-top:1px;white-space:nowrap;}
+  .dsb.collapsed .dsb-foot{padding:14px 0;justify-content:center;}
+  .dsb.collapsed .dsb-foot div{display:none;}
+
+  /* ---------------- MAIN ---------------- */
+  .dsm{flex:1;padding:26px 30px 50px;display:flex;flex-direction:column;gap:20px;min-width:0;}
+  .dsm-topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;}
+  .dsm-topbar h1{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-0.01em;}
+  .dsm-topbar p{margin:0;font-size:13.5px;color:var(--ink-600);}
+  .dsm-actions{display:flex;align-items:center;gap:16px;}
+  .bell-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--ink-600);cursor:pointer;}
+  .user-chip{display:flex;align-items:center;gap:9px;cursor:pointer;}
+  .avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--violet-600),#8b7cf0);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;flex-shrink:0;}
+  .user-chip .uname{font-size:13.5px;font-weight:700;}
+
+  .view-panel{display:none;}
+  .view-panel.active{display:block;}
+
+  .panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+  .panel-head h3{font-size:15.5px;font-weight:800;margin:0;}
+  .panel-head p{margin:2px 0 0;font-size:12.5px;color:var(--ink-600);}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+  .stat-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;gap:12px;align-items:flex-start;}
+  .stat-card .sic{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .stat-card .st-label{font-size:11.5px;color:var(--ink-400);font-weight:600;margin-bottom:4px;}
+  .stat-card .st-value{font-size:19px;font-weight:800;letter-spacing:-0.01em;}
+  .stat-card .st-value small{font-size:12px;color:var(--ink-400);font-weight:600;}
+  .stat-card .st-sub{font-size:11.5px;color:var(--ink-600);margin-top:3px;}
+  .pill-mini{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:4px;}
+  .pill-mini.good{background:var(--green-bg);color:var(--green);}
+  .pill-mini.warn{background:var(--amber-bg);color:var(--amber);}
+
+  .summary-focus-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+
+  .donut-wrap{display:flex;align-items:center;gap:18px;}
+  .donut{
+    width:120px;height:120px;border-radius:50%;flex-shrink:0;position:relative;
+    background:conic-gradient(var(--line) 0% 100%);
+  }
+  .donut::before{content:"";position:absolute;inset:13px;background:#fff;border-radius:50%;}
+  .donut .dtext{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:center;}
+  .donut .dtext b{font-size:22px;font-weight:800;line-height:1;}
+  .donut .dtext span{font-size:10px;color:var(--ink-400);font-weight:600;margin-top:2px;}
+  .donut-legend{display:flex;flex-direction:column;gap:8px;}
+  .donut-legend .row{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;}
+  .donut-legend .row i{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0;}
+  .donut-legend .row b{margin-left:auto;font-weight:800;}
+  .summary-note{font-size:11.5px;color:var(--ink-400);line-height:1.6;margin:14px 0 0;border-top:1px solid var(--line);padding-top:12px;}
+
+  .focus-list{display:flex;flex-direction:column;gap:8px;}
+  .focus-row{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
+  .focus-row .fic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .focus-row .fname{font-size:13px;font-weight:700;}
+  .focus-row .fval{font-size:11.5px;color:var(--ink-400);}
+  .focus-row .status{margin-left:auto;flex-shrink:0;}
+  .status{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:20px;display:inline-block;text-align:center;min-width:52px;}
+  .status.low{background:var(--red-bg);color:var(--red);}
+  .status.high{background:var(--red-bg);color:var(--red);}
+  .status.normal{background:var(--green-bg);color:var(--green);}
+
+  table.param-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table.param-table th{text-align:left;color:var(--ink-400);font-weight:600;font-size:11px;padding:0 8px 8px 0;}
+  table.param-table td{padding:9px 8px 9px 0;border-top:1px solid var(--line);}
+  table.param-table tr:first-child td{border-top:none;}
+  table.param-table td.range{color:var(--ink-400);}
+
+  .empty-state{background:#fff;border:1px dashed #c9c2f5;border-radius:18px;padding:56px 24px;text-align:center;}
+  .empty-state .cloud-ic{
+    width:64px;height:64px;border-radius:16px;background:var(--violet-50);color:var(--violet-600);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 18px;
+  }
+  .empty-state h2{font-size:19px;font-weight:800;margin:0 0 8px;}
+  .empty-state p{font-size:13.5px;color:var(--ink-600);margin:0 0 22px;max-width:420px;margin-left:auto;margin-right:auto;}
+  .big-btn{
+    background:var(--violet-600);color:#fff;border:none;padding:13px 26px;border-radius:11px;
+    font-size:14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+    box-shadow:0 12px 24px -10px rgba(91,79,224,.55);
+  }
+  .big-btn:hover{background:#4d43cf;}
+  .btn-secondary{
+    background:#fff;color:var(--violet-600);border:1px solid var(--violet-600);padding:10px 18px;border-radius:10px;
+    font-size:13.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+  }
+
+  .history-item{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;}
+  .history-item .hic{width:38px;height:38px;border-radius:10px;background:var(--violet-50);color:var(--violet-600);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .history-item .hdate{font-size:13.5px;font-weight:700;}
+  .history-item .hsub{font-size:12px;color:var(--ink-600);margin-top:2px;}
+  .history-item .hbadge{margin-left:auto;font-size:11.5px;font-weight:700;padding:4px 11px;border-radius:20px;}
+
+  .tab-row{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:16px;}
+  .tab-item{
+    font-size:13px;font-weight:700;color:var(--ink-400);padding-bottom:10px;border-bottom:2px solid transparent;
+    cursor:pointer;background:none;border-top:none;border-left:none;border-right:none;
+  }
+  .tab-item.active{color:var(--violet-600);border-bottom-color:var(--violet-600);}
+  .rec-pane{display:none;}
+  .rec-pane.active{display:block;}
+  .diet-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .diet-col{border-radius:12px;padding:16px;}
+  .diet-col.include{background:var(--green-bg);}
+  .diet-col.avoid{background:var(--red-bg);}
+  .diet-col h5{font-size:12.5px;margin:0 0 10px;font-weight:800;}
+  .diet-col.include h5{color:var(--green);}
+  .diet-col.avoid h5{color:var(--red);}
+  .diet-col ul{margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-900);line-height:2;}
+  .exercise-card{display:flex;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;align-items:flex-start;}
+  .exercise-card .eic{width:38px;height:38px;border-radius:10px;background:var(--violet-50);color:var(--violet-600);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .exercise-card strong{display:block;font-size:13px;margin-bottom:3px;}
+  .exercise-card p{margin:0;font-size:12px;color:var(--ink-600);line-height:1.6;}
+
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:560px;}
+  .field{margin-bottom:4px;}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink-900);margin-bottom:6px;}
+  .field input,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;outline:none;}
+  .field input:focus,.field select:focus{border-color:var(--violet-600);}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(23,19,37,.45);display:flex;align-items:center;justify-content:center;
+    z-index:50;padding:20px;
+  }
+  .modal-box{background:#fff;border-radius:20px;max-width:480px;width:100%;padding:28px;max-height:90vh;overflow-y:auto;}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .modal-head h2{font-size:18px;font-weight:800;margin:0;}
+  .modal-close{background:none;border:none;cursor:pointer;color:var(--ink-400);padding:4px;}
+  .modal-sub{font-size:12.5px;color:var(--ink-600);margin:0 0 20px;}
+  .step-dots{display:flex;gap:6px;margin-bottom:20px;}
+  .step-dots i{height:4px;flex:1;background:var(--line);border-radius:3px;}
+  .step-dots i.done{background:var(--violet-600);}
+  .modal-step{display:none;}
+  .modal-step.active{display:block;}
+  .drop-zone{
+    border:1.5px dashed #c9c2f5;border-radius:14px;background:var(--violet-50);
+    padding:30px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;
+  }
+  .drop-zone .cloud-ic2{width:48px;height:48px;border-radius:13px;background:var(--violet-600);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .drop-zone p{font-size:13px;color:var(--ink-600);margin:0;font-weight:600;}
+  .drop-zone .or{font-size:11.5px;color:var(--ink-400);}
+  .file-chip{display:inline-flex;align-items:center;gap:8px;background:var(--violet-50);border-radius:10px;padding:7px 8px 7px 12px;font-size:12.5px;font-weight:600;color:var(--violet-600);margin:8px 8px 0 0;}
+  .file-chip button{background:none;border:none;color:var(--violet-600);cursor:pointer;display:flex;padding:2px;opacity:.7;}
+  .file-chip button:hover{opacity:1;}
+  #file-chip-area{display:flex;flex-wrap:wrap;}
+  .status-msg{font-size:12.5px;border-radius:10px;padding:10px 12px;margin-top:12px;}
+  .status-msg.error{background:var(--red-bg);color:var(--red);}
+  .status-msg.loading{background:var(--violet-50);color:var(--violet-600);}
+  .modal-actions{display:flex;gap:10px;margin-top:22px;}
+  .modal-actions button{flex:1;}
+  .spinner{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;display:inline-block;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  @media (max-width:1100px){
+    .stats-row{grid-template-columns:repeat(2,1fr);}
+    .summary-focus-row{grid-template-columns:1fr;}
+    .diet-cols{grid-template-columns:1fr;}
+    .settings-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:720px){
+    .dsb{position:fixed;left:0;top:0;bottom:0;z-index:40;}
+    .dsb:not(.collapsed){width:236px;}
+    .dsb.collapsed{width:0;padding:0;overflow:hidden;border:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="dash-shell">
+
+  <aside class="dsb" id="sidebar">
+    <div class="dsb-top">
+      <button class="hamburger" onclick="toggleSidebar()" title="Toggle menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="dsb-brand">
+        <div class="brand-icon">
+          <svg width="17" height="17" viewBox="0 0 32 32" fill="none">
+            <path d="M16 27.5s-9.6-5.86-13.1-12.02C.6 11.06 2.2 5.6 7.2 4.1c3.1-.93 6.1.4 8.1 3.02.5.65 1.4.65 1.9 0 2-2.62 5-3.95 8.1-3.02 5 1.5 6.6 6.96 4.3 11.38C25.6 21.64 16 27.5 16 27.5Z" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M5.5 15.5h4.1l2-3.6 2.6 7.2 2.1-4.6h2.3l1.8 2.4h5.7" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="name">Hemo<span class="accent">Insight</span></div>
+      </div>
+    </div>
+
+    <nav class="dsb-nav">
+      <button class="dsb-item active" data-view="dashboard" onclick="switchView('dashboard', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="dsb-item" data-view="history" onclick="switchView('history', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+        <span>History</span>
+      </button>
+      <button class="dsb-item" data-view="focus" onclick="switchView('focus', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+        <span>Focus Areas</span>
+      </button>
+      <button class="dsb-item" data-view="recommendations" onclick="switchView('recommendations', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.6 8l4.5 1.6L13.6 11l-1.6 4.5L10.4 11 6 9.6 10.4 8 12 3.5Z"/><path d="M19 15v4M17 17h4"/></svg>
+        <span>Recommendations</span>
+      </button>
+      <button class="dsb-item" data-view="settings" onclick="switchView('settings', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        <span>Settings</span>
+      </button>
+      <button class="dsb-item" data-view="doctor" onclick="switchView('doctor', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="1.8"/><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M8.5 11h4M8.5 14.5h7M8.5 18h5"/></svg>
+        <span>Doctor Summary</span>
+      </button>
+    </nav>
+
+    <div class="dsb-foot">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 5.5v5.7c0 4.8-3 7.9-7 9.3-4-1.4-7-4.5-7-9.3V5.5Z"/><path d="M9 12l2 2 4-4.5"/></svg>
+      <div><strong>AI-Powered. Human-Centered.</strong><span>Better health, every day.</span></div>
+    </div>
+    <button class="dsb-item" id="logout-btn" onclick="handleLogout()" style="margin-top:8px;color:var(--red);">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      <span>Log Out</span>
+    </button>
+  </aside>
+
+  <main class="dsm">
+    <div class="dsm-topbar">
+      <div>
+        <h1 id="welcome-name">Welcome! 👋</h1>
+        <p id="welcome-sub">Here's your health overview</p>
+      </div>
+      <div class="dsm-actions">
+        <button class="bell-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6.5-2 6.5h16S18 14 18 9Z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></svg></button>
+        <div class="user-chip" title="Signed in">
+          <div class="avatar" id="avatar-initial">U</div>
+          <span class="uname" id="uname-label">Account</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="view-panel active" id="view-dashboard">
+
+      <div class="empty-state" id="empty-state">
+        <div class="cloud-ic">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V16"/></svg>
+        </div>
+        <h2>No report analyzed yet</h2>
+        <p>Upload a blood report to get a real, AI-read breakdown of your parameters — what's in range, what needs attention, and what to do about it.</p>
+        <button class="big-btn" onclick="openUploadModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V16"/></svg>
+          Analyze My Report
+        </button>
+      </div>
+
+      <div id="report-content" style="display:none;">
+        <div id="demo-note" style="display:none;font-size:12px;background:var(--violet-50);color:var(--violet-600);border-radius:10px;padding:9px 14px;margin-bottom:16px;font-weight:600;">
+          This is demo data for preview purposes — it isn't read from your uploaded file.
+        </div>
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="sic" style="background:var(--red-bg);color:var(--red);"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 20.5s-7.4-4.5-10-9.3C.4 8 1.7 4.3 5.4 3.4c2.3-.6 4.5.3 6.6 2.6 2.1-2.3 4.3-3.2 6.6-2.6 3.7.9 5 4.6 3.4 7.8-2.6 4.8-10 9.3-10 9.3Z"/></svg></div>
+            <div><div class="st-label">Overall Status</div><div class="st-value" id="stat-pct">—</div><span class="pill-mini good" id="stat-pill">—</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="sic" style="background:var(--violet-50);color:var(--violet-600);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.6"/><path d="M9 11h6M9 14.5h6M9 18h4"/></svg></div>
+            <div><div class="st-label">Parameters Analyzed</div><div class="st-value" id="stat-total">—</div><div class="st-sub">from your latest report</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="sic" style="background:#e7edff;color:#2f5fe0;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M8 3v3M16 3v3"/></svg></div>
+            <div><div class="st-label">Last Analysis</div><div class="st-value" style="font-size:14.5px;" id="stat-date">—</div><div class="st-sub">most recent upload</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="sic" style="background:var(--amber-bg);color:var(--amber);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.6 17.5c-.6 1 .1 2.2 1.3 2.2h16.2c1.2 0 1.9-1.2 1.3-2.2L13.7 3.9c-.6-1-2-1-2.6 0Z"/></svg></div>
+            <div><div class="st-label">Flagged Items</div><div class="st-value" id="stat-flagged">—</div><div class="st-sub">outside reference range</div></div>
+          </div>
+        </div>
+
+        <div class="summary-focus-row">
+          <div class="panel">
+            <div class="panel-head"><h3>Health Summary</h3></div>
+            <div class="donut-wrap">
+              <div class="donut" id="health-donut"><div class="dtext"><b id="donut-pct">—</b><span>within range</span></div></div>
+              <div class="donut-legend">
+                <div class="row"><i style="background:var(--green);"></i>Within range <b id="legend-within">—</b></div>
+                <div class="row"><i style="background:var(--red);"></i>Outside range <b id="legend-outside">—</b></div>
+              </div>
+            </div>
+            <p class="summary-note">Rule: each parameter is compared only to its clinical reference range — below = Low, above = High, in between = Normal. Nothing else factors in.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Focus Areas</h3><a href="javascript:void(0)" onclick="switchView('focus', document.querySelector('[data-view=focus]'))" style="font-size:12.5px;color:var(--violet-600);font-weight:700;">View All →</a></div>
+            <div class="focus-list" id="dash-focus-preview"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div><h3>Report Analysis</h3><p>Full parameter list from your latest report</p></div>
+            <button class="btn-secondary" onclick="openUploadModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V16"/></svg>
+              Upload New Report
+            </button>
+          </div>
+          <table class="param-table">
+            <tr><th>Parameter</th><th>Value</th><th>Range</th><th>Status</th></tr>
+            <tbody id="param-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-history">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Report History</h3><p>Every report you've analyzed in this session</p></div></div>
+        <div id="history-list">
+          <p style="font-size:13px;color:var(--ink-600);">No reports analyzed yet in this session. Upload one from the Dashboard tab to start building your history.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-focus">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Focus Areas</h3><p>Parameters outside their reference range, with what they might mean</p></div></div>
+        <div class="focus-list" id="focus-full-list">
+          <p style="font-size:13px;color:var(--ink-600);">Upload a report from the Dashboard tab to see your focus areas here.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-recommendations">
+      <div class="panel">
+        <div class="panel-head"><div><h3>Recommendations</h3><p>Based on the parameters flagged in your latest report</p></div></div>
+        <div class="tab-row">
+          <button class="tab-item active" onclick="setRecTab(this,'diet')">Diet</button>
+          <button class="tab-item" onclick="setRecTab(this,'lifestyle')">Lifestyle</button>
+          <button class="tab-item" onclick="setRecTab(this,'exercise')">Exercise</button>
+        </div>
+        <div class="rec-pane active" id="rec-diet">
+          <div class="diet-cols" id="diet-cols"></div>
+        </div>
+        <div class="rec-pane" id="rec-lifestyle">
+          <div id="lifestyle-list"></div>
+        </div>
+        <div class="rec-pane" id="rec-exercise">
+          <div id="exercise-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-settings">
+      <div class="panel" style="max-width:640px;">
+        <div class="panel-head"><div><h3>Profile</h3><p>Used only to personalize your recommendations — nothing is sent anywhere.</p></div></div>
+        <div class="settings-grid">
+          <div class="field"><label>Full name</label><input type="text" id="set-name" placeholder="Your name"></div>
+          <div class="field"><label>Age</label><input type="number" id="set-age" placeholder="e.g. 28"></div>
+          <div class="field"><label>Gender</label>
+            <select id="set-gender">
+              <option value="">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="field"><label>Height (cm)</label><input type="number" id="set-height" placeholder="e.g. 165"></div>
+          <div class="field"><label>Weight (kg)</label><input type="number" id="set-weight" placeholder="e.g. 60"></div>
+        </div>
+        <button class="big-btn" style="margin-top:18px;" onclick="saveProfile()">Save Changes</button>
+        <p id="save-confirm" style="font-size:12px;color:var(--green);margin-top:10px;display:none;">Saved for this session.</p>
+      </div>
+    </section>
+
+    <section class="view-panel" id="view-doctor">
+      <div class="panel" id="doctor-summary-panel">
+        <div class="panel-head">
+          <div><h3>Doctor Summary</h3><p>A one-page summary of your latest report, for your next visit</p></div>
+          <button class="btn-secondary" id="doctor-print-btn" onclick="window.print()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg>
+            Download / Print
+          </button>
+        </div>
+
+        <div id="doctor-summary-empty">
+          <p style="font-size:13px;color:var(--ink-600);">Upload a report from the Dashboard tab to generate a doctor summary.</p>
+        </div>
+
+        <div id="doctor-summary-content" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="brand-icon" style="width:32px;height:32px;">
+                <svg width="17" height="17" viewBox="0 0 32 32" fill="none">
+                  <path d="M16 27.5s-9.6-5.86-13.1-12.02C.6 11.06 2.2 5.6 7.2 4.1c3.1-.93 6.1.4 8.1 3.02.5.65 1.4.65 1.9 0 2-2.62 5-3.95 8.1-3.02 5 1.5 6.6 6.96 4.3 11.38C25.6 21.64 16 27.5 16 27.5Z" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+                  <path d="M5.5 15.5h4.1l2-3.6 2.6 7.2 2.1-4.6h2.3l1.8 2.4h5.7" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                </svg>
+              </div>
+              <div><div style="font-weight:800;font-size:14px;">HemoInsight</div><div style="font-size:11px;color:var(--ink-400);">AI Health Companion — Report Summary</div></div>
+            </div>
+            <div style="font-size:12px;color:var(--ink-600);text-align:right;">Date: <span id="doc-date">—</span></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;font-size:12.5px;">
+            <div><strong>Patient Name:</strong> <span id="doc-name">—</span></div>
+            <div><strong>Age / Gender:</strong> <span id="doc-age-gender">—</span></div>
+            <div><strong>Height / Weight:</strong> <span id="doc-height-weight">—</span></div>
+            <div><strong>Parameters Analyzed:</strong> <span id="doc-total">—</span></div>
+          </div>
+
+          <div class="doc-card" style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;">
+            <h5 style="font-size:12.5px;font-weight:800;margin:0 0 8px;">Key Observations</h5>
+            <ul id="doc-observations" style="margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-600);line-height:1.9;"></ul>
+          </div>
+
+          <div class="doc-card" style="border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;">
+            <h5 style="font-size:12.5px;font-weight:800;margin:0 0 8px;">Suggested Discussion Points</h5>
+            <ul id="doc-discussion" style="margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-600);line-height:1.9;"></ul>
+          </div>
+
+          <table class="param-table">
+            <tr><th>Parameter</th><th>Value</th><th>Range</th><th>Status</th></tr>
+            <tbody id="doc-param-table-body"></tbody>
+          </table>
+
+          <p style="font-size:10.5px;color:var(--ink-400);margin-top:16px;line-height:1.6;">
+            This summary is generated from an AI reading of an uploaded report, comparing each value only to its
+            standard reference range. It is not a diagnosis — please review it together with your doctor.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<style media="print">
+  .dsb, .dsm-topbar, .modal-overlay, .panel-head button { display:none !important; }
+  .view-panel { display:none !important; }
+  #view-doctor { display:block !important; }
+  body, .dsm { background:#fff !important; padding:0 !important; }
+</style>
+
+<div class="modal-overlay" id="upload-modal" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-head"><h2>Analyze a Report</h2><button class="modal-close" onclick="closeUploadModal()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button></div>
+    <p class="modal-sub">A couple of quick details, then upload your report.</p>
+    <div class="step-dots"><i class="done" id="dot-1"></i><i id="dot-2"></i></div>
+
+    <div class="modal-step active" id="modal-step-1">
+      <div class="field" style="margin-bottom:14px;"><label>Full name</label><input type="text" id="m-name" placeholder="Your name"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div class="field"><label>Age</label><input type="number" id="m-age" placeholder="e.g. 28"></div>
+        <div class="field"><label>Gender</label>
+          <select id="m-gender">
+            <option value="">Prefer not to say</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field"><label>Height (cm)</label><input type="number" id="m-height" placeholder="e.g. 165"></div>
+        <div class="field"><label>Weight (kg)</label><input type="number" id="m-weight" placeholder="e.g. 60"></div>
+      </div>
+      <div class="modal-actions"><button class="big-btn" onclick="goModalStep2()">Continue</button></div>
+    </div>
+
+    <div class="modal-step" id="modal-step-2">
+      <div class="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="cloud-ic2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V16"/></svg></div>
+        <p>Click to choose your blood report</p>
+        <span class="or">PDF, JPG or PNG · up to 5 files (e.g. multiple pages of one report)</span>
+      </div>
+      <input type="file" id="file-input" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none;" onchange="handleFileSelect(event)">
+      <div id="file-chip-area"></div>
+      <div id="status-msg-area"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="goModalStep1()">Back</button>
+        <button class="big-btn" id="analyze-btn" onclick="analyzeReport()" disabled>Analyze Report</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let profile = { name:'', age:'', gender:'', height:'', weight:'' };
+  let selectedFiles = [];
+  let reportHistory = [];
+  let currentParams = null;
+
+  function initDashboard(){
+    const urlParams = new URLSearchParams(window.location.search);
+    const name = urlParams.get('name');
+    profile.name = name || 'there';
+    applyProfileToUI();
+  }
+  function applyProfileToUI(){
+    if(profile.name){
+      document.getElementById('welcome-name').textContent = 'Welcome back, ' + profile.name + '! \ud83d\udc4b';
+      document.getElementById('uname-label').textContent = profile.name;
+      document.getElementById('avatar-initial').textContent = profile.name.charAt(0).toUpperCase();
+    }
+    document.getElementById('set-name').value = profile.name || '';
+    document.getElementById('set-age').value = profile.age || '';
+    document.getElementById('set-gender').value = profile.gender || '';
+    document.getElementById('set-height').value = profile.height || '';
+    document.getElementById('set-weight').value = profile.weight || '';
+  }
+  initDashboard();
+
+  function handleLogout(){
+    window.location.href = 'index.html';
+  }
+
+  function toggleSidebar(){
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  }
+  function switchView(viewName, btn){
+    document.querySelectorAll('.view-panel').forEach(el => el.classList.remove('active'));
+    document.getElementById('view-' + viewName).classList.add('active');
+    document.querySelectorAll('.dsb-item').forEach(el => el.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+  }
+  function setRecTab(btn, name){
+    document.querySelectorAll('#view-recommendations .tab-item').forEach(el => el.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.rec-pane').forEach(el => el.classList.remove('active'));
+    document.getElementById('rec-' + name).classList.add('active');
+  }
+
+  function saveProfile(){
+    const name = document.getElementById('set-name').value.trim() || profile.name;
+    const age = document.getElementById('set-age').value;
+    const gender = document.getElementById('set-gender').value;
+    const height = document.getElementById('set-height').value;
+    const weight = document.getElementById('set-weight').value;
+    const c = document.getElementById('save-confirm');
+    profile = { name, age, gender, height, weight };
+    applyProfileToUI();
+    c.textContent = 'Saved.';
+    c.style.color = 'var(--green)';
+    c.style.display = 'block';
+    setTimeout(() => c.style.display = 'none', 2500);
+  }
+
+  function openUploadModal(){
+    document.getElementById('m-name').value = profile.name || '';
+    document.getElementById('m-age').value = profile.age || '';
+    document.getElementById('m-gender').value = profile.gender || '';
+    document.getElementById('m-height').value = profile.height || '';
+    document.getElementById('m-weight').value = profile.weight || '';
+    selectedFiles = [];
+    document.getElementById('file-chip-area').innerHTML = '';
+    document.getElementById('status-msg-area').innerHTML = '';
+    document.getElementById('analyze-btn').disabled = true;
+    document.getElementById('analyze-btn').textContent = 'Analyze Report';
+    document.getElementById('upload-modal').style.display = 'flex';
+    goModalStep1();
+  }
+  function closeUploadModal(){
+    document.getElementById('upload-modal').style.display = 'none';
+  }
+  function goModalStep1(){
+    document.getElementById('modal-step-1').classList.add('active');
+    document.getElementById('modal-step-2').classList.remove('active');
+    document.getElementById('dot-1').classList.add('done');
+    document.getElementById('dot-2').classList.remove('done');
+  }
+  function goModalStep2(){
+    const name = document.getElementById('m-name').value.trim() || profile.name;
+    const age = document.getElementById('m-age').value;
+    const gender = document.getElementById('m-gender').value;
+    const height = document.getElementById('m-height').value;
+    const weight = document.getElementById('m-weight').value;
+    profile = { name, age, gender, height, weight };
+    applyProfileToUI();
+    document.getElementById('modal-step-1').classList.remove('active');
+    document.getElementById('modal-step-2').classList.add('active');
+    document.getElementById('dot-2').classList.add('done');
+  }
+  function renderFileChips(){
+    const area = document.getElementById('file-chip-area');
+    area.innerHTML = selectedFiles.map((f, i) =>
+      '<div class="file-chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/></svg>' +
+      f.name +
+      '<button onclick="removeFile(' + i + ')" title="Remove"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'
+    ).join('');
+    document.getElementById('analyze-btn').disabled = selectedFiles.length === 0;
+  }
+  function removeFile(index){
+    selectedFiles.splice(index, 1);
+    renderFileChips();
+  }
+  function handleFileSelect(e){
+    const newFiles = Array.from(e.target.files || []);
+    selectedFiles = selectedFiles.concat(newFiles).slice(0, 5);
+    e.target.value = '';
+    document.getElementById('status-msg-area').innerHTML = '';
+    renderFileChips();
+  }
+
+  function fileToBase64(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  const DEMO_PARAM_SETS = [
+    [
+      { parameter: 'Hemoglobin', value: 11.2, unit: 'g/dL', range_low: 12, range_high: 15.5 },
+      { parameter: 'Vitamin D', value: 14, unit: 'ng/mL', range_low: 30, range_high: 100 },
+      { parameter: 'Vitamin B12', value: 180, unit: 'pg/mL', range_low: 200, range_high: 900 },
+      { parameter: 'Cholesterol (Total)', value: 230, unit: 'mg/dL', range_low: null, range_high: 200 },
+      { parameter: 'LDL Cholesterol', value: 146, unit: 'mg/dL', range_low: null, range_high: 100 },
+      { parameter: 'HDL Cholesterol', value: 48, unit: 'mg/dL', range_low: 40, range_high: null },
+      { parameter: 'Triglycerides', value: 120, unit: 'mg/dL', range_low: null, range_high: 150 },
+      { parameter: 'Blood Sugar (Fasting)', value: 92, unit: 'mg/dL', range_low: 70, range_high: 100 }
+    ],
+    [
+      { parameter: 'Hemoglobin', value: 13.6, unit: 'g/dL', range_low: 12, range_high: 15.5 },
+      { parameter: 'Vitamin D', value: 22, unit: 'ng/mL', range_low: 30, range_high: 100 },
+      { parameter: 'Vitamin B12', value: 410, unit: 'pg/mL', range_low: 200, range_high: 900 },
+      { parameter: 'Cholesterol (Total)', value: 188, unit: 'mg/dL', range_low: null, range_high: 200 },
+      { parameter: 'LDL Cholesterol', value: 96, unit: 'mg/dL', range_low: null, range_high: 100 },
+      { parameter: 'HDL Cholesterol', value: 52, unit: 'mg/dL', range_low: 40, range_high: null },
+      { parameter: 'Triglycerides', value: 132, unit: 'mg/dL', range_low: null, range_high: 150 },
+      { parameter: 'Blood Sugar (Fasting)', value: 104, unit: 'mg/dL', range_low: 70, range_high: 100 }
+    ]
+  ];
+  let demoRotation = 0;
+  function getDemoParams(){
+    const chosen = DEMO_PARAM_SETS[demoRotation % DEMO_PARAM_SETS.length];
+    demoRotation += 1;
+    return chosen.map(p => ({ ...p, status: computeStatus(p) }));
+  }
+
+  async function analyzeReport(){
+    if(selectedFiles.length === 0) return;
+    const btn = document.getElementById('analyze-btn');
+    const statusArea = document.getElementById('status-msg-area');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Reading ' + (selectedFiles.length > 1 ? 'your reports' : 'your report') + '\u2026';
+    statusArea.innerHTML = '<div class="status-msg loading">Analyzing\u2026</div>';
+
+    // No backend — this is a fake delay + demo data so the flow feels real.
+    await new Promise(r => setTimeout(r, 1000));
+
+    const filenames = selectedFiles.map(f => f.name);
+    const params = getDemoParams();
+    const total = params.length;
+    const within = params.filter(p => p.status === 'Normal').length;
+    const outside = total - within;
+    const pct = Math.round((within / total) * 100);
+
+    const report = {
+      date: new Date().toISOString(),
+      filenames,
+      params,
+      total, within, outside, pct,
+      demo: true
+    };
+
+    reportHistory.unshift(report);
+    renderAnalysis(report.params, true, report.date);
+    document.getElementById('demo-note').style.display = 'block';
+    renderHistory();
+    closeUploadModal();
+    switchView('dashboard', document.querySelector('[data-view="dashboard"]'));
+
+    btn.disabled = false;
+    btn.innerHTML = 'Analyze Report';
+  }
+
+  function computeStatus(p){
+    if(p.status) return p.status;
+    if(p.range_low != null && p.value < p.range_low) return 'Low';
+    if(p.range_high != null && p.value > p.range_high) return 'High';
+    return 'Normal';
+  }
+  function rangeText(p){
+    if(p.range_low != null && p.range_high != null) return p.range_low + ' \u2013 ' + p.range_high;
+    if(p.range_high != null) return '< ' + p.range_high;
+    if(p.range_low != null) return '> ' + p.range_low;
+    return '\u2014';
+  }
+
+  function renderAnalysis(rawParams, fromHistory, reportDate){
+    const list = rawParams.map(p => ({
+      parameter: p.parameter,
+      value: p.value,
+      unit: p.unit || '',
+      range_low: p.range_low,
+      range_high: p.range_high,
+      status: computeStatus(p)
+    }));
+    currentParams = list;
+    const usedDate = reportDate ? new Date(reportDate) : new Date();
+
+    const total = list.length;
+    const within = list.filter(p => p.status === 'Normal').length;
+    const outside = total - within;
+    const pct = total > 0 ? Math.round((within / total) * 100) : 0;
+
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('report-content').style.display = 'block';
+
+    document.getElementById('stat-pct').innerHTML = pct + '<small>% within range</small>';
+    document.getElementById('stat-pill').textContent = outside === 0 ? 'Excellent' : (pct >= 70 ? 'Good' : 'Needs Attention');
+    document.getElementById('stat-pill').className = 'pill-mini ' + (outside === 0 || pct >= 70 ? 'good' : 'warn');
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-date').textContent = usedDate.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+    document.getElementById('stat-flagged').textContent = outside;
+
+    document.getElementById('health-donut').style.background =
+      'conic-gradient(var(--green) 0% ' + pct + '%, var(--red) ' + pct + '% 100%)';
+    document.getElementById('donut-pct').textContent = pct + '%';
+    document.getElementById('legend-within').textContent = within;
+    document.getElementById('legend-outside').textContent = outside;
+
+    const flagged = list.filter(p => p.status !== 'Normal');
+
+    const buildFocusRow = (p) => {
+      return '<div class="focus-row">' +
+        '<div class="fic" style="background:var(--red-bg);color:var(--red);">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.6 17.5c-.6 1 .1 2.2 1.3 2.2h16.2c1.2 0 1.9-1.2 1.3-2.2L13.7 3.9c-.6-1-2-1-2.6 0Z"/></svg></div>' +
+        '<div><div class="fname">' + p.parameter + '</div><div class="fval">' + p.value + ' ' + p.unit + ' \u00b7 range ' + rangeText(p) + '</div></div>' +
+        '<span class="status ' + p.status.toLowerCase() + '">' + p.status + '</span>' +
+        '</div>';
+    };
+
+    const focusHtml = flagged.length
+      ? flagged.slice(0,4).map(buildFocusRow).join('')
+      : '<p style="font-size:12.5px;color:var(--ink-600);">All parameters are within range \u2014 nothing needs attention right now.</p>';
+    document.getElementById('dash-focus-preview').innerHTML = focusHtml;
+
+    document.getElementById('focus-full-list').innerHTML = flagged.length
+      ? flagged.map(buildFocusRow).join('')
+      : '<p style="font-size:13px;color:var(--ink-600);">All parameters in your latest report are within range.</p>';
+
+    document.getElementById('param-table-body').innerHTML = list.map(p =>
+      '<tr><td>' + p.parameter + '</td><td>' + p.value + ' ' + p.unit + '</td><td class="range">' + rangeText(p) + '</td>' +
+      '<td><span class="status ' + p.status.toLowerCase() + '">' + p.status + '</span></td></tr>'
+    ).join('');
+
+    renderRecommendations(flagged);
+    renderDoctorSummary(list, flagged, usedDate);
+  }
+
+  function renderDoctorSummary(list, flagged, usedDate){
+    document.getElementById('doctor-summary-empty').style.display = 'none';
+    document.getElementById('doctor-summary-content').style.display = 'block';
+
+    document.getElementById('doc-date').textContent = usedDate.toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+    document.getElementById('doc-name').textContent = profile.name || '\u2014';
+    document.getElementById('doc-age-gender').textContent =
+      (profile.age || '\u2014') + ' yrs' + (profile.gender ? ' \u00b7 ' + profile.gender.charAt(0).toUpperCase() + profile.gender.slice(1) : '');
+    document.getElementById('doc-height-weight').textContent =
+      (profile.height ? profile.height + ' cm' : '\u2014') + ' / ' + (profile.weight ? profile.weight + ' kg' : '\u2014');
+    document.getElementById('doc-total').textContent = list.length;
+
+    document.getElementById('doc-observations').innerHTML = flagged.length
+      ? flagged.map(p => '<li>' + p.parameter + ' is ' + p.status.toLowerCase() + ' (' + p.value + ' ' + p.unit + ', reference ' + rangeText(p) + ')</li>').join('')
+      : '<li>All parameters analyzed are within their reference range.</li>';
+
+    document.getElementById('doc-discussion').innerHTML = flagged.length
+      ? flagged.map(p => {
+          const rec = findRec(p.parameter);
+          return '<li>' + (rec ? rec.lifestyle : 'Cause and management of ' + p.status.toLowerCase() + ' ' + p.parameter) + '</li>';
+        }).join('')
+      : '<li>No specific concerns from this report \u2014 routine follow-up as usual.</li>';
+
+    document.getElementById('doc-param-table-body').innerHTML = list.map(p =>
+      '<tr><td>' + p.parameter + '</td><td>' + p.value + ' ' + p.unit + '</td><td class="range">' + rangeText(p) + '</td>' +
+      '<td><span class="status ' + p.status.toLowerCase() + '">' + p.status + '</span></td></tr>'
+    ).join('');
+  }
+
+  function renderHistory(){
+    if(reportHistory.length === 0) return;
+    document.getElementById('history-list').innerHTML = reportHistory.map(h =>
+      '<div class="history-item">' +
+      '<div class="hic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="1.6"/><path d="M9 11h6M9 14.5h6"/></svg></div>' +
+      '<div><div class="hdate">' + new Date(h.date).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) + '</div>' +
+      '<div class="hsub">' + h.total + ' parameters analyzed \u00b7 ' + h.within + ' within range, ' + h.outside + ' outside' +
+      (h.filenames ? ' \u00b7 ' + h.filenames.join(', ') : '') + '</div></div>' +
+      '<span class="hbadge ' + (h.outside === 0 ? 'pill-mini good' : 'pill-mini warn') + '">' + h.pct + '% in range</span>' +
+      '</div>'
+    ).join('') + (reportHistory.length < 2
+      ? '<p style="font-size:12px;color:var(--ink-400);margin-top:10px;">Upload another report later to start seeing trends over time.</p>'
+      : '');
+  }
+
+  const RECS = {
+    'hemoglobin': {
+      include:['Green leafy vegetables','Dates & raisins','Lentils, chana, rajma','Jaggery'],
+      avoid:['Tea or coffee right after meals'],
+      lifestyle:'Get 7\u20138 hours of sleep \u2014 low hemoglobin often makes fatigue worse without enough rest.',
+      exercise:{title:'Light walking', detail:'20\u201325 min easy walk daily. Avoid intense workouts until levels improve, since low hemoglobin reduces oxygen delivery to muscles.'}
+    },
+    'vitamin d': {
+      include:['15\u201320 min sunlight exposure daily','Fatty fish (salmon, mackerel)','Fortified milk or cereal','Egg yolks'],
+      avoid:['Staying indoors all day'],
+      lifestyle:'Try to get outside in daylight hours, even if just for a short walk \u2014 sunlight exposure is the main natural source.',
+      exercise:{title:'Outdoor walk or light jog', detail:'30 min outdoors, ideally between 11am\u20132pm for best sunlight exposure, 4\u20135 times a week.'}
+    },
+    'vitamin b12': {
+      include:['Eggs','Dairy (milk, curd, paneer)','Fortified cereals'],
+      avoid:['Skipping meals for long periods'],
+      lifestyle:'Low B12 can affect energy and concentration \u2014 keep meals regular and spaced evenly through the day.',
+      exercise:{title:'Regular light activity', detail:'20 min of any light movement daily \u2014 walking, stretching, or yoga \u2014 to support energy levels.'}
+    },
+    'cholesterol': {
+      include:['Oats & whole grains','Nuts & seeds','Olive oil','Fruits & vegetables'],
+      avoid:['Deep-fried foods','Excess red meat','Butter/ghee in excess','Processed snacks'],
+      lifestyle:'Aim for 7,000\u201310,000 steps a day and keep salt intake moderate \u2014 both help manage cholesterol over time.',
+      exercise:{title:'Brisk walking / cardio', detail:'30 min brisk walk or cycling, 5 days a week. Consistency matters more than intensity here.'}
+    },
+    'ldl': {
+      include:['Oats & whole grains','Nuts & seeds','Olive oil'],
+      avoid:['Deep-fried foods','Red meat','Trans fats'],
+      lifestyle:'Same approach as total cholesterol \u2014 diet and regular movement both help bring LDL down gradually.',
+      exercise:{title:'Brisk walking / cardio', detail:'30 min brisk walk, 5 days a week.'}
+    },
+    'blood sugar': {
+      include:['High-fiber vegetables','Whole grains over refined carbs','Smaller, more frequent meals'],
+      avoid:['Sugary drinks','White rice/bread in excess'],
+      lifestyle:'A short walk after meals can meaningfully help with post-meal blood sugar spikes.',
+      exercise:{title:'Post-meal walk', detail:'10\u201315 min walk after lunch and dinner, plus 30 min moderate exercise most days.'}
+    }
+  };
+  function findRec(paramName){
+    const key = Object.keys(RECS).find(k => paramName.toLowerCase().includes(k));
+    return key ? RECS[key] : null;
+  }
+
+  function renderRecommendations(flagged){
+    if(flagged.length === 0){
+      document.getElementById('diet-cols').innerHTML =
+        '<p style="font-size:13px;color:var(--ink-600);grid-column:1/-1;">Everything is within range \u2014 keep up a balanced diet, regular movement and good sleep.</p>';
+      document.getElementById('lifestyle-list').innerHTML =
+        '<p style="font-size:13px;color:var(--ink-600);">No specific lifestyle changes flagged \u2014 maintain your current routine.</p>';
+      document.getElementById('exercise-list').innerHTML =
+        '<div class="exercise-card"><div class="eic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M3 20V4"/><path d="M5 16l4-4 3 3 6-7"/></svg></div><div><strong>Stay active</strong><p>150 min of moderate exercise per week (e.g. 30 min, 5 days) is a good general target.</p></div></div>';
+      return;
+    }
+
+    const includeSet = new Set(), avoidSet = new Set();
+    const lifestyleLines = [];
+    const exerciseCards = [];
+
+    flagged.forEach(p => {
+      const rec = findRec(p.parameter);
+      if(rec){
+        rec.include.forEach(i => includeSet.add(i));
+        rec.avoid.forEach(a => avoidSet.add(a));
+        lifestyleLines.push('<li><strong>' + p.parameter + ':</strong> ' + rec.lifestyle + '</li>');
+        exerciseCards.push(
+          '<div class="exercise-card"><div class="eic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M3 20V4"/><path d="M5 16l4-4 3 3 6-7"/></svg></div>' +
+          '<div><strong>' + rec.exercise.title + ' \u2014 for ' + p.parameter + '</strong><p>' + rec.exercise.detail + '</p></div></div>'
+        );
+      } else {
+        lifestyleLines.push('<li><strong>' + p.parameter + ':</strong> This value is outside the standard range \u2014 discuss with your doctor for guidance specific to your case.</li>');
+      }
+    });
+
+    document.getElementById('diet-cols').innerHTML =
+      '<div class="diet-col include"><h5>Include More</h5><ul>' + Array.from(includeSet).map(i => '<li>' + i + '</li>').join('') + '</ul></div>' +
+      '<div class="diet-col avoid"><h5>Reduce / Avoid</h5><ul>' + Array.from(avoidSet).map(a => '<li>' + a + '</li>').join('') + '</ul></div>';
+    if(includeSet.size === 0 && avoidSet.size === 0){
+      document.getElementById('diet-cols').innerHTML = '<p style="font-size:13px;color:var(--ink-600);grid-column:1/-1;">No specific diet pattern matched \u2014 ask your doctor for guidance on the flagged parameters.</p>';
+    }
+
+    document.getElementById('lifestyle-list').innerHTML = '<ul style="padding-left:18px;font-size:13px;line-height:2;color:var(--ink-900);">' + lifestyleLines.join('') + '</ul>';
+    document.getElementById('exercise-list').innerHTML = exerciseCards.join('') || '<p style="font-size:13px;color:var(--ink-600);">150 min of moderate exercise per week is a good general target.</p>';
+  }
+</script>
+</body>
+</html>
